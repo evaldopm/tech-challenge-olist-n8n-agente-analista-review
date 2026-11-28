@@ -4,7 +4,7 @@ Workflow automatizado desenvolvido no **N8N** para analisar avaliações negativ
 
 O processamento combina regras determinísticas em **JavaScript** com análise semântica realizada por um modelo **GPT** hospedado no **Microsoft Foundry/Azure OpenAI**.
 
-## Tecnologias
+## Principais Tecnologias e Componentes
 
 - **CSV**: fonte de dados de avaliações e pedidos.
 - **N8N**: orquestração do fluxo e integração dos nós.

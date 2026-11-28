@@ -28,7 +28,7 @@ Os datasets de avaliações e pedidos são carregados em paralelo pelos nós `Ca
 
 O nó `Merge - Enriquencimento dos Dados` relaciona avaliações e pedidos pela chave `order_id`, adicionando status, prazo estimado e data efetiva de entrega.
 
-### Etapa 3 - Roteamento condicional híbrido
+### Etapa 3 - Roteamento condicional
 
 O nó `Comentários em branco ?` verifica se título e mensagem estão vazios:
 

@@ -6,11 +6,12 @@ O processamento combina regras determinísticas em **JavaScript** com análise s
 
 ## Tecnologias
 
+- **CSV**: fonte de dados de avaliações e pedidos.
 - **N8N**: orquestração do fluxo e integração dos nós.
 - **JavaScript**: validação de atraso e conversão da resposta da IA.
 - **Microsoft Foundry / Azure OpenAI**: modelo `gpt-5-mini` para interpretação agêntica das avaliações.
 - **Azure Cosmos DB**: armazenamento NoSQL dos diagnósticos consolidados.
-- **CSV**: fonte de dados de avaliações e pedidos.
+
 
 ## Visão geral do workflow
 

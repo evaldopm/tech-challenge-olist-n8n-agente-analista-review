@@ -23,7 +23,7 @@ O fluxo é acionado manualmente e processa avaliações com nota inferior a 4. C
 
 ### Etapa 1 - Ingestão, tipagem e filtragem
 
-Os datasets de avaliações e pedidos são carregados em paralelo pelos nós `Carrega Dataset - reviews` e `Carrega Dataset - orders`. Os arquivos passam por `CSV para JSON_1` e `CSV para JSON_2`, o campo `review_score` é convertido em número em `Normalizando os Dados` e o nó `Review Score < 4` mantém apenas avaliações negativas.
+Os datasets de avaliações e pedidos são carregados em paralelo pelos nós `Carrega Dataset - reviews` e `Carrega Dataset - orders` e convertidos de CSV para JSON pelos nós `CSV para JSON_1` e `CSV para JSON_2`. Em seguida, `Normalizando os Dados_1` e `Normalizando os Dados_2` tipam numericamente a nota e selecionam apenas os atributos necessários ao contexto. Por fim, o nó `Review Score < 4` mantém exclusivamente as avaliações com nota inferior a 4.
 
 ### Etapa 2 - Enriquecimento com contexto logístico
 

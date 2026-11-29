@@ -33,7 +33,9 @@
           "value": "gpt-5-mini",
           "mode": "id"
         },
-        "options": {}
+        "options": {
+          "maxRetries": 3
+        }
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatAzureOpenAi",
       "typeVersion": 1.1,
@@ -84,65 +86,14 @@
       ],
       "id": "3da9d2bd-2979-4146-b006-226d609237ab",
       "name": "Create item",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
       "credentials": {
         "microsoftAzureCosmosDbSharedKeyApi": {
           "id": "M6f4JtgeZxVrzowQ",
           "name": "Microsoft Azure Cosmos DB account"
         }
       }
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "b4106691-f99b-4695-9e25-19adfbdb1b24",
-              "name": "order_id",
-              "value": "={{ $json.order_id }}",
-              "type": "string"
-            },
-            {
-              "id": "a9b9545b-970c-4576-8a85-a6979b7ea4ed",
-              "name": "review_id",
-              "value": "={{ $json.review_id }}",
-              "type": "string"
-            },
-            {
-              "id": "f7e06130-2d58-4ea2-9b17-5fa87d169439",
-              "name": "review_score",
-              "value": "={{ $json.review_score }}",
-              "type": "number"
-            },
-            {
-              "id": "49bdb730-756d-4785-bf67-fe86fed19503",
-              "name": "review_comment_title",
-              "value": "={{ $json.review_comment_title }}",
-              "type": "string"
-            },
-            {
-              "id": "cdddeebe-374d-40c0-ac67-a19fbba6ffa0",
-              "name": "review_comment_message",
-              "value": "={{ $json.review_comment_message }}",
-              "type": "string"
-            },
-            {
-              "id": "961aeeca-c60b-4929-ae5e-cd4b33e9e809",
-              "name": "review_answer_timestamp",
-              "value": "={{ $json.review_answer_timestamp }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
-      "position": [
-        -928,
-        -688
-      ],
-      "id": "e68fb5c2-7ca8-4d8f-9379-3c2591c3da8c",
-      "name": "Normalizando os Dados"
     },
     {
       "parameters": {
@@ -171,7 +122,7 @@
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.4,
       "position": [
-        -736,
+        -704,
         -688
       ],
       "id": "62b6278c-2bec-4d87-9c1d-7401d4537826",
@@ -253,21 +204,6 @@
     },
     {
       "parameters": {
-        "options": {
-          "maxRowCount": 10000
-        }
-      },
-      "type": "n8n-nodes-base.extractFromFile",
-      "typeVersion": 1.2,
-      "position": [
-        -1120,
-        -688
-      ],
-      "id": "37119315-b88f-4e44-83ad-ac5b9a0b45ae",
-      "name": "CSV para JSON_1"
-    },
-    {
-      "parameters": {
         "options": {}
       },
       "type": "n8n-nodes-base.extractFromFile",
@@ -281,7 +217,7 @@
     },
     {
       "parameters": {
-        "jsCode": "function parseDate(value) {\n  if (!value) return null;\n\n  const date = new Date(String(value).replace(' ', 'T'));\n  return Number.isNaN(date.getTime()) ? null : date;\n}\n\nreturn $input.all().map((item) => {\n  const data = item.json;\n\n  const dataEntrega = parseDate(data.order_delivered_customer_date);\n  const dataEstimada = parseDate(data.order_estimated_delivery_date);\n  const dataRespostaReview = parseDate(data.review_answer_timestamp);\n\n  const pedidoEntregueComAtraso =\n    dataEntrega &&\n    dataEstimada &&\n    dataEntrega > dataEstimada;\n\n  const pedidoNaoEntregueAposPrazo =\n    !dataEntrega &&\n    dataEstimada &&\n    dataRespostaReview &&\n    dataRespostaReview > dataEstimada;\n\n  const houveAtraso =\n    pedidoEntregueComAtraso || pedidoNaoEntregueAposPrazo;\n\n  let diasAtraso = 0;\n\n  if (pedidoEntregueComAtraso) {\n    diasAtraso = Math.ceil(\n      (dataEntrega.getTime() - dataEstimada.getTime()) /\n        (1000 * 60 * 60 * 24)\n    );\n  } else if (pedidoNaoEntregueAposPrazo) {\n    diasAtraso = Math.ceil(\n      (dataRespostaReview.getTime() - dataEstimada.getTime()) /\n        (1000 * 60 * 60 * 24)\n    );\n  }\n\n  if (houveAtraso) {\n    return {\n      json: {\n        order_id: data.order_id,\n        review_id: data.review_id,\n        categoria: 'Atraso',\n        origem: 'Dados operacionais',\n        destino: 'Logística',\n        severidade: 'Alta',\n        resumo: pedidoEntregueComAtraso\n          ? `Pedido entregue ${diasAtraso} dia(s) após o prazo estimado.`\n          : `Pedido ainda não entregue ${diasAtraso} dia(s) após o prazo estimado.`,\n      }\n    };\n  }\n\n  return {\n    json: {\n      order_id: data.order_id,\n      review_id: data.review_id,\n      categoria: 'Outro',\n      origem: 'Dados operacionais',\n      destino: 'Revisão humana',\n      severidade: 'Baixa',\n      resumo: 'Avaliação baixa sem comentário e sem evidência de atraso.',\n    }\n  };\n});"
+        "jsCode": "function parseDate(value) {\n  if (!value) return null;\n\n  const date = new Date(String(value).replace(' ', 'T'));\n  return Number.isNaN(date.getTime()) ? null : date;\n}\n\nreturn $input.all().map((item) => {\n  const data = item.json;\n\n  const dataEntrega = parseDate(data.order_delivered_customer_date);\n  const dataEstimada = parseDate(data.order_estimated_delivery_date);\n  const dataRespostaReview = parseDate(data.review_answer_timestamp);\n\n  const pedidoEntregueComAtraso =\n    dataEntrega &&\n    dataEstimada &&\n    dataEntrega > dataEstimada;\n\n  const pedidoNaoEntregueAposPrazo =\n    !dataEntrega &&\n    dataEstimada &&\n    dataRespostaReview &&\n    dataRespostaReview > dataEstimada;\n\n  const houveAtraso =\n    pedidoEntregueComAtraso || pedidoNaoEntregueAposPrazo;\n\n  let diasAtraso = 0;\n\n  if (pedidoEntregueComAtraso) {\n    diasAtraso = Math.ceil(\n      (dataEntrega.getTime() - dataEstimada.getTime()) /\n        (1000 * 60 * 60 * 24)\n    );\n  } else if (pedidoNaoEntregueAposPrazo) {\n    diasAtraso = Math.ceil(\n      (dataRespostaReview.getTime() - dataEstimada.getTime()) /\n        (1000 * 60 * 60 * 24)\n    );\n  }\n\n  if (houveAtraso) {\n    return {\n      json: {\n        order_id: data.order_id,\n        review_id: data.review_id,\n        categoria: 'Atraso',\n        origem: 'Dados operacionais',\n        destino: 'Logística',\n        severidade: 'Alta',\n        resumo: pedidoEntregueComAtraso\n          ? `Pedido entregue ${diasAtraso} dia(s) após o prazo estimado.`\n          : `Pedido ainda não entregue ${diasAtraso} dia(s) após o prazo estimado.`,\n      }\n    };\n  }\n\n  return {\n    json: {\n      order_id: data.order_id,\n      review_id: data.review_id,\n      categoria: 'Outro',\n      origem: 'Dados operacionais',\n      destino: 'Revisão humana',\n      severidade: 'Baixa',\n      resumo: 'Avaliação sem comentário e sem evidência de atraso.',\n    }\n  };\n});"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -326,7 +262,7 @@
     },
     {
       "parameters": {
-        "content": "## 3- Roteamento Condicional Híbrido \n",
+        "content": "## 3- Roteamento Condicional\n",
         "height": 768,
         "width": 288,
         "color": 2
@@ -376,7 +312,7 @@
       "parameters": {
         "content": "## 5- Persistência NoSQL\n",
         "height": 768,
-        "width": 400,
+        "width": 368,
         "color": "#1B4101"
       },
       "type": "n8n-nodes-base.stickyNote",
@@ -425,7 +361,7 @@
     },
     {
       "parameters": {
-        "maxItems": 5
+        "maxItems": 20
       },
       "type": "n8n-nodes-base.limit",
       "typeVersion": 1,
@@ -434,7 +370,116 @@
         -416
       ],
       "id": "1f305957-e485-4c87-b0b0-1e226d06a527",
-      "name": "Limit 5 por conta da API"
+      "name": "Limit 10 por conta da API"
+    },
+    {
+      "parameters": {
+        "options": {
+          "maxRowCount": 10000
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        -1120,
+        -688
+      ],
+      "id": "37119315-b88f-4e44-83ad-ac5b9a0b45ae",
+      "name": "CSV para JSON_1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b4106691-f99b-4695-9e25-19adfbdb1b24",
+              "name": "order_id",
+              "value": "={{ $json.order_id }}",
+              "type": "string"
+            },
+            {
+              "id": "a9b9545b-970c-4576-8a85-a6979b7ea4ed",
+              "name": "review_id",
+              "value": "={{ $json.review_id }}",
+              "type": "string"
+            },
+            {
+              "id": "f7e06130-2d58-4ea2-9b17-5fa87d169439",
+              "name": "review_score",
+              "value": "={{ $json.review_score }}",
+              "type": "number"
+            },
+            {
+              "id": "49bdb730-756d-4785-bf67-fe86fed19503",
+              "name": "review_comment_title",
+              "value": "={{ $json.review_comment_title }}",
+              "type": "string"
+            },
+            {
+              "id": "cdddeebe-374d-40c0-ac67-a19fbba6ffa0",
+              "name": "review_comment_message",
+              "value": "={{ $json.review_comment_message }}",
+              "type": "string"
+            },
+            {
+              "id": "961aeeca-c60b-4929-ae5e-cd4b33e9e809",
+              "name": "review_answer_timestamp",
+              "value": "={{ $json.review_answer_timestamp }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -912,
+        -688
+      ],
+      "id": "e68fb5c2-7ca8-4d8f-9379-3c2591c3da8c",
+      "name": "Normalizando os Dados_1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b4106691-f99b-4695-9e25-19adfbdb1b24",
+              "name": "order_id",
+              "value": "={{ $json.order_id }}",
+              "type": "string"
+            },
+            {
+              "id": "d2b20a8b-0005-4ac4-a8dc-a756c8c0df58",
+              "name": "order_status",
+              "value": "={{ $json.order_status }}",
+              "type": "string"
+            },
+            {
+              "id": "1428320f-887a-42ce-9544-c1964a22a582",
+              "name": "order_delivered_customer_date",
+              "value": "={{ $json.order_delivered_customer_date }}",
+              "type": "string"
+            },
+            {
+              "id": "69cf8dc3-e6ad-40e9-95da-f7748e62851f",
+              "name": "order_estimated_delivery_date",
+              "value": "={{ $json.order_estimated_delivery_date }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -912,
+        -448
+      ],
+      "id": "eee401c4-6da6-45fe-8fe4-b86895840b42",
+      "name": "Normalizando os Dados_2"
     }
   ],
   "pinData": {},
@@ -488,17 +533,6 @@
         ]
       ]
     },
-    "Normalizando os Dados": {
-      "main": [
-        [
-          {
-            "node": "Review Score < 4",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Review Score < 4": {
       "main": [
         [
@@ -543,18 +577,7 @@
         ],
         [
           {
-            "node": "Limit 5 por conta da API",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "CSV para JSON_1": {
-      "main": [
-        [
-          {
-            "node": "Normalizando os Dados",
+            "node": "Limit 10 por conta da API",
             "type": "main",
             "index": 0
           }
@@ -565,9 +588,9 @@
       "main": [
         [
           {
-            "node": "Merge - Enriquencimento dos Dados",
+            "node": "Normalizando os Dados_2",
             "type": "main",
-            "index": 1
+            "index": 0
           }
         ]
       ]
@@ -594,13 +617,46 @@
         ]
       ]
     },
-    "Limit 5 por conta da API": {
+    "Limit 10 por conta da API": {
       "main": [
         [
           {
             "node": "Agente Analista de Reviews",
             "type": "main",
             "index": 0
+          }
+        ]
+      ]
+    },
+    "CSV para JSON_1": {
+      "main": [
+        [
+          {
+            "node": "Normalizando os Dados_1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizando os Dados_1": {
+      "main": [
+        [
+          {
+            "node": "Review Score < 4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizando os Dados_2": {
+      "main": [
+        [
+          {
+            "node": "Merge - Enriquencimento dos Dados",
+            "type": "main",
+            "index": 1
           }
         ]
       ]
@@ -615,7 +671,7 @@
     "callerPolicy": "workflowsFromSameOwner",
     "availableInMCP": false
   },
-  "versionId": "6b71a718-255f-4a00-8736-3a0eafc70c3a",
+  "versionId": "7368c77a-7fe0-421b-bf8f-5e3b3c71aebd",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "564f76ca357381c3d583f244a16700501370c4369be4cacc4a61ad6fd78904b8"
